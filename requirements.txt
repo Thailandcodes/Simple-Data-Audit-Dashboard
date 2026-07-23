@@ -1,0 +1,9 @@
+streamlit
+pandas
+openpyxl
+
+
+# Originally intended for interface, but causes issues with display / file exports.
+# pywebview
+# xlsxwriter
+# plotly
