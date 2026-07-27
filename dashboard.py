@@ -151,8 +151,46 @@ def run_dashboard():
 
                 scanned_values = scanned_input.splitlines()
 
+                ignore_case = st.checkbox(
+                    "Ignore uppercase and lowercase differences",
+                    value=True,
+                    help="Treat TAG123 and tag123 as the same value."
+                )
+
+                ignored_prefix_input = st.text_input(
+                    "Prefixes to ignore",
+                    placeholder="Example: S",
+                    help="Enter multiple prefixes separated by commas."
+                )
+
+                ignored_suffix_input = st.text_input(
+                    "Suffixes to ignore",
+                    placeholder="Example: -01, -OLD",
+                    help="Enter multiple suffixes separated by commas."
+                )
+
+                ignored_prefixes = [
+                    prefix.strip()
+                    for prefix in ignored_prefix_input.split(",")
+                    if prefix.strip()
+                ]
+
+                ignored_suffixes = [
+                    suffix.strip()
+                    for suffix in ignored_suffix_input.split(",")
+                    if suffix.strip()
+]
+
+
                 if scanned_input:
-                    audit_session = AuditSession(row_filtered_df, audit_column)
+
+                    audit_session = AuditSession(
+                        dataframe=row_filtered_df,
+                        audit_column=audit_column,
+                        ignored_prefixes=ignored_prefixes,
+                        ignored_suffixes=ignored_suffixes,
+                        ignore_case=ignore_case
+                    )
                     audit_results = audit_session.compare(scanned_values)
 
                     audit_col1, audit_col2, audit_col3, audit_col4 = st.columns(4)
@@ -175,28 +213,28 @@ def run_dashboard():
                         st.metric("Unknown", audit_results["unknown_count"])
 
                     with audit_col6:
-                        st.metric(
-                            "Duplicate Scans",
-                            audit_results["duplicate_scan_count"]
-                        )
+                        st.metric("Duplicate Scans",audit_results["duplicate_scan_count"])
 
                     st.subheader("Audit Results")
 
                     result_tab1, result_tab2, result_tab3, result_tab4 = st.tabs(
                         ["Matched", "Missing", "Unknown", "Duplicate Scans"]
                     )
-
                     with result_tab1:
-                        st.write(audit_results["matched"])
+                        for audit in audit_results["matched"]:
+                            st.write(audit + "\n")
 
                     with result_tab2:
-                        st.write(audit_results["missing"])
+                        for audit in audit_results["missing"]:
+                            st.write(audit + "\n")
 
                     with result_tab3:
-                        st.write(audit_results["unknown"])
+                        for audit in audit_results["unknown"]:
+                            st.write(audit + "\n")
 
                     with result_tab4:
-                        st.write(audit_results["duplicate_scans"])
+                        for audit in audit_results["duplicate_scans"]:
+                            st.write(audit + "\n")
 
                     st.subheader("Export Audit Results")
 

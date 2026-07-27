@@ -3,23 +3,31 @@
 # The service provides methods to retrieve expected values, clean scanned values, and perform the comparison, returning a summary of matched, missing, unknown, and duplicate values.
 
 class AuditSession:
-    def __init__(self, dataframe, audit_column):
+    def __init__(
+        self,
+        dataframe,
+        audit_column,
+        ignored_prefixes=None,
+        ignored_suffixes=None,
+        ignore_case=True
+    ):
         self.dataframe = dataframe
         self.audit_column = audit_column
+        self.ignored_prefixes = ignored_prefixes or []
+        self.ignored_suffixes = ignored_suffixes or []
+        self.ignore_case = ignore_case
 
     def get_expected_values(self):
-        
         if self.audit_column not in self.dataframe.columns:
-            raise ValueError(f"{self.audit_column} is not a valid column.") 
+            raise ValueError(f"{self.audit_column} is not a valid column.")
 
-        # Ensures that the values are formatted consistently. 
-        expected_values = (
-            self.dataframe[self.audit_column]
-            .dropna()
-            .astype(str)
-            .str.strip()
-            .tolist()
-        )
+        expected_values = []
+
+        for value in self.dataframe[self.audit_column].dropna():
+            normalized_value = self.normalize_value(value)
+
+            if normalized_value:
+                expected_values.append(normalized_value)
 
         return expected_values
 
@@ -27,10 +35,10 @@ class AuditSession:
         cleaned_values = []
 
         for value in scanned_values:
-            clean_value = str(value).strip()
+            normalized_value = self.normalize_value(value)
 
-            if clean_value:
-                cleaned_values.append(clean_value)
+            if normalized_value:
+                cleaned_values.append(normalized_value)
 
         return cleaned_values
 
@@ -104,4 +112,48 @@ class AuditSession:
             by="device_count",
             ascending=False
         )
-    
+
+    def normalize_value(self, value):
+        normalized_value = str(value).strip()
+
+        for prefix in self.ignored_prefixes:
+            prefix = prefix.strip()
+
+            if not prefix:
+                continue
+
+            if self.ignore_case:
+                prefix_matches = normalized_value.casefold().startswith(
+                    prefix.casefold()
+                )
+            else:
+                prefix_matches = normalized_value.startswith(prefix)
+
+            if prefix_matches:
+                normalized_value = normalized_value[len(prefix):]
+                break
+
+        for suffix in self.ignored_suffixes:
+            suffix = suffix.strip()
+
+            if not suffix:
+                continue
+
+            if self.ignore_case:
+                suffix_matches = normalized_value.casefold().endswith(
+                    suffix.casefold()
+                )
+            else:
+                suffix_matches = normalized_value.endswith(suffix)
+
+            if suffix_matches:
+                normalized_value = normalized_value[:-len(suffix)]
+                break
+
+        normalized_value = normalized_value.strip()
+
+        if self.ignore_case:
+            normalized_value = normalized_value.casefold()
+
+        return normalized_value
+        
